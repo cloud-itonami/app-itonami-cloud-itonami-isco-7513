@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-7513
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.dairyshopschedulinglogisticscoordination.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-7513")
+  (:iri-base "https://itonami.cloud/ns/dairy-shop-scheduling-logistics-coordination#")
+
+  (class :dairy-shop-scheduling-logistics-coordination/DairyCrewMember
+    (:extends [:kotoba/Resource])
+    (:implements [:dairy-shop-scheduling-logistics-coordination/DomainGovernedArtifact])
+    (:primary-key :dairy-shop-scheduling-logistics-coordination/entityId)
+    (:required [:dairy-shop-scheduling-logistics-coordination/entityId :dairy-shop-scheduling-logistics-coordination/crewName :dairy-shop-scheduling-logistics-coordination/iscoOccupationCode :dairy-shop-scheduling-logistics-coordination/certificationLevel :dairy-shop-scheduling-logistics-coordination/shiftStart :dairy-shop-scheduling-logistics-coordination/shiftEnd :dairy-shop-scheduling-logistics-coordination/isActive])
+    (:invariant "The governor must gate all :decide outputs through hard/soft constraint checks before allowing :commit; no decision may bypass the :govern s")
+    (:meaning "governor"))
+
+  (class :dairy-shop-scheduling-logistics-coordination/ProductionTask
+    (:extends [:kotoba/Resource])
+    (:implements [:dairy-shop-scheduling-logistics-coordination/DomainGovernedArtifact])
+    (:primary-key :dairy-shop-scheduling-logistics-coordination/entityId)
+    (:required [:dairy-shop-scheduling-logistics-coordination/entityId :dairy-shop-scheduling-logistics-coordination/taskName :dairy-shop-scheduling-logistics-coordination/taskCategory :dairy-shop-scheduling-logistics-coordination/estimatedDurationMinutes :dairy-shop-scheduling-logistics-coordination/priorityScore :dairy-shop-scheduling-logistics-coordination/isCompleted])
+    (:invariant "The actor follows the itonami state-graph pattern (:intake -> :advise -> :govern -> :decide -> :commit) with :request-approval and :hold as")
+    (:meaning "actor"))
+
+  (class :dairy-shop-scheduling-logistics-coordination/SupplyOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:dairy-shop-scheduling-logistics-coordination/DomainGovernedArtifact])
+    (:primary-key :dairy-shop-scheduling-logistics-coordination/entityId)
+    (:required [:dairy-shop-scheduling-logistics-coordination/entityId :dairy-shop-scheduling-logistics-coordination/materialName :dairy-shop-scheduling-logistics-coordination/quantityKg :dairy-shop-scheduling-logistics-coordination/supplierName :dairy-shop-scheduling-logistics-coordination/expectedDelivery :dairy-shop-scheduling-logistics-coordination/isFulfilled])
+    (:invariant "The advisor produces recommendations only; it must never directly mutate task or crew state — all mutations flow through the governor-gated")
+    (:meaning "advisor"))
+
+  (class :dairy-shop-scheduling-logistics-coordination/GovernorDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:dairy-shop-scheduling-logistics-coordination/DomainGovernedArtifact])
+    (:primary-key :dairy-shop-scheduling-logistics-coordination/entityId)
+    (:required [:dairy-shop-scheduling-logistics-coordination/entityId :dairy-shop-scheduling-logistics-coordination/decisionType :dairy-shop-scheduling-logistics-coordination/governorVersion :dairy-shop-scheduling-logistics-coordination/confidenceScore :dairy-shop-scheduling-logistics-coordination/requiresApproval :dairy-shop-scheduling-logistics-coordination/decidedAt])
+    (:invariant "Every audit ledger entry is append-only and hash-chained; no existing entry may be modified or deleted after recording.")
+    (:meaning "ledger"))
+
+  (class :dairy-shop-scheduling-logistics-coordination/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:dairy-shop-scheduling-logistics-coordination/DomainGovernedArtifact])
+    (:primary-key :dairy-shop-scheduling-logistics-coordination/entityId)
+    (:required [:dairy-shop-scheduling-logistics-coordination/entityId :dairy-shop-scheduling-logistics-coordination/pipelineStage :dairy-shop-scheduling-logistics-coordination/actorId :dairy-shop-scheduling-logistics-coordination/payloadHash :dairy-shop-scheduling-logistics-coordination/recordedAt])
+    (:invariant "Supply orders must be linked to at least one production task before fulfillment; orphaned fulfilled orders without task linkage are rejected")
+    (:meaning "coordinator"))
+
+  (class :dairy-shop-scheduling-logistics-coordination/DairyShopFacility
+    (:extends [:kotoba/Resource])
+    (:implements [:dairy-shop-scheduling-logistics-coordination/DomainGovernedArtifact])
+    (:primary-key :dairy-shop-scheduling-logistics-coordination/entityId)
+    (:required [:dairy-shop-scheduling-logistics-coordination/entityId :dairy-shop-scheduling-logistics-coordination/facilityName :dairy-shop-scheduling-logistics-coordination/capacityLitersPerDay :dairy-shop-scheduling-logistics-coordination/foodSafetyRating :dairy-shop-scheduling-logistics-coordination/isOperational :dairy-shop-scheduling-logistics-coordination/lastInspection])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A physical dairy-shop production site managed under the scheduling and logistics coordination practice."))
+
+  (relation :dairy-shop-scheduling-logistics-coordination/assignedTasks
+    (:from :dairy-shop-scheduling-logistics-coordination/DairyCrewMember)
+    (:to :dairy-shop-scheduling-logistics-coordination/ProductionTask)
+    (:foreign-key :dairy-shop-scheduling-logistics-coordination/entityId))
+
+  (relation :dairy-shop-scheduling-logistics-coordination/fulfillsSupplyOrder
+    (:from :dairy-shop-scheduling-logistics-coordination/ProductionTask)
+    (:to :dairy-shop-scheduling-logistics-coordination/SupplyOrder)
+    (:foreign-key :dairy-shop-scheduling-logistics-coordination/entityId))
+
+  (relation :dairy-shop-scheduling-logistics-coordination/governedDecisions
+    (:from :dairy-shop-scheduling-logistics-coordination/ProductionTask)
+    (:to :dairy-shop-scheduling-logistics-coordination/GovernorDecision)
+    (:foreign-key :dairy-shop-scheduling-logistics-coordination/entityId))
+
+  (relation :dairy-shop-scheduling-logistics-coordination/loggedEntries
+    (:from :dairy-shop-scheduling-logistics-coordination/GovernorDecision)
+    (:to :dairy-shop-scheduling-logistics-coordination/AuditLedgerEntry)
+    (:foreign-key :dairy-shop-scheduling-logistics-coordination/entityId))
+
+  (relation :dairy-shop-scheduling-logistics-coordination/operatedFacility
+    (:from :dairy-shop-scheduling-logistics-coordination/DairyCrewMember)
+    (:to :dairy-shop-scheduling-logistics-coordination/DairyShopFacility)
+    (:foreign-key :dairy-shop-scheduling-logistics-coordination/entityId))
+
+  (action :dairy-shop-scheduling-logistics-coordination/assign-crew-to-task
+    (:target :dairy-shop-scheduling-logistics-coordination/ProductionTask)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Assigns a dairy crew member to a production task, updating the task's priority score and triggering the :advise pipeline stage."))
+
+  (action :dairy-shop-scheduling-logistics-coordination/submit-supply-order
+    (:target :dairy-shop-scheduling-logistics-coordination/SupplyOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates or updates a supply order record and initiates logistics coordination through the governor pipeline."))
+
+  (action :dairy-shop-scheduling-logistics-coordination/approve-governor-decision
+    (:target :dairy-shop-scheduling-logistics-coordination/GovernorDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Provides human-in-the-loop approval for a governor decision flagged as :request-approval, advancing the pipeline to :commit."))
+
+  (action :dairy-shop-scheduling-logistics-coordination/record-audit-entry
+    (:target :dairy-shop-scheduling-logistics-coordination/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends a new immutable audit ledger entry capturing a pipeline state transition with payload hashing."))
+
+  (action :dairy-shop-scheduling-logistics-coordination/update-facility-status
+    (:target :dairy-shop-scheduling-logistics-coordination/DairyShopFacility)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Updates the operational status or food-safety rating of a dairy shop facility."))
+
+)
